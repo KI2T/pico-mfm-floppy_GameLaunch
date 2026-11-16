@@ -1,0 +1,1 @@
+powershell.exe -ExecutionPolicy Bypass -File ".\FloppyLauncher_fancy.ps1"

@@ -163,7 +163,10 @@ try {
             # One launch attempt per insertion.
             $wasRemoved = $false
 
-            Start-GameFromDisk
+			Start-GameFromDisk
+
+			# Stop the spindle, but keep the drive selected for disk-change detection.
+			Send-PicoCommand "motor off" | Out-Null
         }
 
         Start-Sleep -Seconds $PollIntervalSeconds
