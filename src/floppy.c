@@ -148,6 +148,7 @@ static void floppy_update_media(floppy_t *f) {
     f->disk_change_active = true;
     f->track0_confirmed = false;
     f->motor_qualified = false;
+    f->media_insert_probe_attempted = false;    
     if (initial) return;
     f->media_generation = next_generation(f->media_generation);
     f->stats.media_changes++;
@@ -172,14 +173,43 @@ static void floppy_stop(floppy_t *f) {
   f->selected = false;
 }
 
-disk_err_t floppy_poll(floppy_t *f) {
-  if (!floppy_ready(f)) return DISK_ERR_INVALID;
-  if (f->motor_on && f->operation == FLOPPY_OPERATION_IDLE &&
-      elapsed(f->last_io_time_ms, FLOPPY_IDLE_TIMEOUT_MS)) {
-    floppy_stop(f);
+static disk_err_t floppy_clear_media_latch(floppy_t *f,
+  const floppy_deadline_t *deadline,
+  uint32_t generation);
+
+  disk_err_t floppy_poll(floppy_t *f) {
+    if (!floppy_ready(f)) return DISK_ERR_INVALID;
+  
+    if (f->selected && f->operation == FLOPPY_OPERATION_IDLE) {
+      floppy_update_media(f);
+  
+      // GP11 HIGH means an inserted, non-write-protected disk.
+      if (f->disk_change_active &&
+          !f->media_insert_probe_attempted &&
+          gpio_get(f->pins.write_protect)) {
+  
+        f->media_insert_probe_attempted = true;
+  
+        floppy_deadline_t deadline;
+        disk_err_t status = floppy_operation_begin(
+            f, FLOPPY_OPERATION_CONTROL, FLOPPY_CONTROL_DEADLINE_MS, &deadline);
+        if (status != DISK_OK) return status;
+  
+        uint32_t generation = f->media_generation;
+        status = floppy_clear_media_latch(f, &deadline, generation);
+  
+        floppy_operation_end(f, FLOPPY_OPERATION_CONTROL);
+        if (status != DISK_OK) return status;
+      }
+    }
+  
+    if (f->motor_on && f->operation == FLOPPY_OPERATION_IDLE &&
+        elapsed(f->last_io_time_ms, FLOPPY_IDLE_TIMEOUT_MS)) {
+      floppy_stop(f);
+    }
+  
+    return DISK_OK;
   }
-  return DISK_OK;
-}
 
 static void floppy_touch(floppy_t *f) {
   f->last_io_time_ms = now_ms();
@@ -279,10 +309,6 @@ static disk_err_t floppy_qualify_motor(floppy_t *f,
   f->motor_qualified = true;
   return DISK_OK;
 }
-
-static disk_err_t floppy_clear_media_latch(floppy_t *f,
-                                           const floppy_deadline_t *deadline,
-                                           uint32_t generation);
 
 static disk_err_t floppy_prepare(floppy_t *f, uint32_t expected_generation,
                                  const floppy_deadline_t *deadline) {

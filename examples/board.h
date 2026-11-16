@@ -10,9 +10,9 @@
 #define BOARD_SYS_CLOCK_KHZ (2u * MFM_READ_PIO_HZ / 1000u)
 
 #define FLOPPY_PINS_DEFAULT \
-  {.index = 14, .track0 = 5, .write_protect = 4, .read_data = 3, \
-   .disk_change = 1, .drive_select = 12, .motor_enable = 10, .direction = 9, \
-   .step = 8, .write_data = 7, .write_gate = 6, .side_select = 2, .density = 15}
+  {.index = 3, .track0 = 10, .write_protect = 11, .read_data = 12, \
+   .disk_change = 16, .drive_select = 4, .motor_enable = 5, .direction = 6, \
+   .step = 7, .write_data = 8, .write_gate = 9, .side_select = 13, .density = 2}
 
 #define FLOPPY_PINS_ALT \
   {.index = 16, .track0 = 22, .write_protect = 13, .read_data = 26, \

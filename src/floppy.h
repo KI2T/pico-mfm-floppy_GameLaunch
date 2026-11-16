@@ -83,6 +83,7 @@ typedef struct floppy {
   bool track0_confirmed;
   bool disk_change_active;
   bool media_observed;
+  bool media_insert_probe_attempted;
   bool read_overrun;
   bool motor_on;
   bool selected;
