@@ -243,17 +243,30 @@ function Start-GameFromDisk {
 
 try {
 
+	$scriptPath = ".\FloppyLauncher_Reboot.ps1"
+	try
+	{
+		Start-Process powershell.exe -ArgumentList "-File $scriptPath" -Wait
+	}
+	catch
+	{}
+
+    Start-Sleep -Milliseconds 3000
+
     Write-Host "Opening $PortName..."
 
     $port.Open()
 
     # Pico may reset when DTR/RTS are asserted.
-    Start-Sleep -Seconds 2
+    Start-Sleep -Seconds 3
     $port.DiscardInBuffer()
 
     Write-Host "Connected to Pico."
 
-    # Select drive so firmware monitors disk-change signal.
+    # Pico may reset when DTR/RTS are asserted.
+    Start-Sleep -Seconds 3
+    $port.DiscardInBuffer()
+
     Send-PicoCommand "select on"
 
     Start-Sleep -Milliseconds 200
